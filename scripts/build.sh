@@ -115,7 +115,7 @@ scripts/archive-service.sh "$app" "$bins" --identifier "$local_identifier" \
   --service-entitlements Sources/StrataArchiveService/ArchiveService.entitlements \
   --worker-entitlements Sources/StrataArchiveWorker/ArchiveWorker.entitlements -- "${sign[@]}"
 codesign "${sign[@]}" "$app" >/dev/null
-if [[ -n "$identity" ]]; then signer="Developer ID"; else signer="ad-hoc"; fi
+if [[ "$identity" == "Developer ID Application:"* ]]; then signer="Developer ID"; elif [[ -n "$identity" ]]; then signer="$identity"; else signer="ad-hoc"; fi
 echo "Built $app ($config, signed $signer)"
 
 if [[ "${2:-}" == "--open" ]]; then
