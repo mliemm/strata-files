@@ -72,6 +72,8 @@ struct StrataCommand {
     static let calculateSize = Self(String(localized: "Calculate Size"), #selector(BrowserViewController.calculateSize(_:)), .browser, symbol: "ruler")
     static let getInfo = Self(String(localized: "Get Info"), #selector(BrowserViewController.getInfo(_:)), .browser, symbol: "info.circle")
     static let renameSelection = Self(String(localized: "Rename"), #selector(BrowserViewController.renameSelection(_:)), .browser, symbol: "pencil")
+    /// Windows Explorer's rename key: the same action, with no modifier.
+    static let renameSelectionAlias = Self(String(localized: "Rename"), #selector(BrowserViewController.renameSelection(_:)), .browser, function(NSF2FunctionKey), [], id: "rename.f2", symbol: "pencil")
     static let editTags = Self(String(localized: "Tags…"), #selector(BrowserViewController.editTags(_:)), .browser, symbol: "tag")
     static let compress = Self(String(localized: "Compress"), #selector(BrowserViewController.compress(_:)), .browser, symbol: "doc.zipper")
     static let extract = Self(String(localized: "Extract"), #selector(BrowserViewController.extract(_:)), .browser, symbol: "archivebox")
@@ -104,6 +106,8 @@ struct StrataCommand {
     static let showCommandPalette = Self(String(localized: "Command Palette…"), #selector(BrowserWindowController.showCommandPalette(_:)), .window, "k", symbol: "command")
     static let focusSearch = Self(String(localized: "Search"), #selector(BrowserWindowController.focusSearch(_:)), .window, "f", symbol: "magnifyingglass")
     static let reloadFolder = Self(String(localized: "Reload"), #selector(BrowserViewController.reloadFolder(_:)), .browser, "r", symbol: "arrow.clockwise")
+    /// Windows Explorer's refresh key: the same action, with no modifier.
+    static let reloadFolderAlias = Self(String(localized: "Reload"), #selector(BrowserViewController.reloadFolder(_:)), .browser, function(NSF5FunctionKey), [], id: "reload.f5", symbol: "arrow.clockwise")
     static let goBack = Self(String(localized: "Back"), #selector(BrowserWindowController.goBack(_:)), .window, "[", symbol: "chevron.left")
     static let goForward = Self(String(localized: "Forward"), #selector(BrowserWindowController.goForward(_:)), .window, "]", symbol: "chevron.right")
     static let goRecents = Self(String(localized: "Recents"), #selector(BrowserWindowController.goRecents(_:)), .window, "f", [.command, .shift], symbol: "clock")

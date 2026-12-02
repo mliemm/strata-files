@@ -3,12 +3,13 @@ import AppKit
 /// AppKit owns customization and drawing; only the saved layout belongs to the window's preferences.
 final class BrowserToolbar {
     static let defaults: [NSToolbarItem.Identifier] = [
-        .toggleSidebar, .sidebarMode, .sidebarTrackingSeparator, .back, .forward, .flexibleSpace, .pathBar,
+        .toggleSidebar, .sidebarMode, .sidebarTrackingSeparator, .back, .forward, identifier(.goToEnclosingFolder),
+        .flexibleSpace, .pathBar,
         .flexibleSpace, .viewMode, .dualPane, .share, .search, .transfers, .inspectorTrackingSeparator, .toggleInspector,
     ]
     static let commands: [StrataCommand] = [
         .newFolder, .newFile, .moveToTrash, .copyToOtherPane, .moveToOtherPane, .compareWithOtherPane, .connectToServer,
-        .openInTerminal, .toggleQuickLook, .reloadFolder, .toggleHiddenFiles, .showCommandPalette,
+        .openInTerminal, .toggleQuickLook, .reloadFolder, .toggleHiddenFiles, .showCommandPalette, .goToEnclosingFolder,
     ]
     static func identifier(_ command: StrataCommand) -> NSToolbarItem.Identifier { .init("command." + command.id) }
     /// The label under a toolbar icon; the customization palette and the tooltip keep the full menu title.
