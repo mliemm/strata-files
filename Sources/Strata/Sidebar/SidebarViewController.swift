@@ -28,8 +28,13 @@ final class SidebarViewController: NSViewController {
 
     let outline = SidebarOutlineView()
     private let placesScroll = NSScrollView()
-    /// Folders mode (preferences.sidebarShowsTree): the tree instead of the sections.
+    /// Folders mode (preferences.sidebarShowsTree): the tree below the favourites.
     private let tree: FolderTreeController
+    /// The places list fills the sidebar, or sits above the tree in Folders mode.
+    private var placesFill: [NSLayoutConstraint] = []
+    private var treeFill: [NSLayoutConstraint] = []
+    private var stacked: [NSLayoutConstraint] = []
+    private var placesHeight: NSLayoutConstraint?
     /// Opens the location a drag rests on, in the current pane.
     private lazy var springLoader = SpringLoader(view: outline, frame: { [weak self] folder in
         guard let self, let row = hoveredRow(for: folder) else { return nil }
@@ -76,8 +81,22 @@ final class SidebarViewController: NSViewController {
         for child in [scroll, tree.view] {
             child.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(child)
-            NSLayoutConstraint.activate(child.fillingConstraints(in: container))
         }
+        placesFill = scroll.fillingConstraints(in: container)
+        treeFill = tree.view.fillingConstraints(in: container)
+        let height = scroll.heightAnchor.constraint(equalToConstant: 0)
+        placesHeight = height
+        stacked = [
+            scroll.topAnchor.constraint(equalTo: container.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            height,
+            tree.view.topAnchor.constraint(equalTo: scroll.bottomAnchor),
+            tree.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            tree.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            tree.view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ]
+        NSLayoutConstraint.activate(placesFill + treeFill)
         view = container
         reload()
         refreshCloudFolders()
@@ -160,11 +179,13 @@ final class SidebarViewController: NSViewController {
         let favorites = [SidebarItem(title: String(localized: "Recents", comment: "Sidebar item: recently used files"), target: .recents, symbol: "clock")]
             + Places.favorites(preferences: preferences, checks: services.places).map(SidebarItem.init)
         let pinned = Set(favorites.compactMap(\.url?.path))
-        displaySections([
+        let all = [
             SidebarSection(id: "favorites", title: String(localized: "Favorites", comment: "Sidebar section title"), items: favorites),
             workspacesSection(), searchesSection(), frequentSection(besides: pinned), insightsSection(),
             locationsSection(besides: pinned), serversSection(), tagsSection(),
-        ]) {
+        ]
+        // Folders mode puts the tree below the list, so the list above it is just the favourites.
+        displaySections(preferences.sidebarShowsTree ? Array(all.prefix(1)) : all) {
             if let current { highlight(current) }
         }
     }
@@ -186,6 +207,7 @@ final class SidebarViewController: NSViewController {
         applyingCollapsed = false
         applyCollapsed()
         restoreSelection()
+        if preferences.sidebarShowsTree { placesHeight?.constant = placesContentHeight() }
     }
 
     private func workspacesSection() -> SidebarSection {
@@ -283,19 +305,32 @@ final class SidebarViewController: NSViewController {
         if let current { highlight(current) }
     }
 
-    /// Places or Folders, as set.
+    /// Places, or the favourites above the tree.
     private func showMode() {
         let showsTree = preferences.sidebarShowsTree
-        let hiding = showsTree ? placesScroll : tree.view
-        let hadFocus = (view.window?.firstResponder as? NSView).map { $0.isDescendant(of: hiding) } ?? false
-        placesScroll.isHidden = showsTree
+        let hadFocus = (view.window?.firstResponder as? NSView)
+            .map { $0.isDescendant(of: showsTree ? placesScroll : tree.view) } ?? false
         tree.view.isHidden = !showsTree
         tree.isActive = showsTree
+        NSLayoutConstraint.deactivate(placesFill + treeFill + stacked)
+        if showsTree {
+            placesHeight?.constant = placesContentHeight()
+            NSLayoutConstraint.activate(stacked)
+        } else {
+            NSLayoutConstraint.activate(placesFill + treeFill)
+        }
         // Arrow keys mustn't keep moving through the list that just went away.
         if hadFocus { view.window?.makeFirstResponder(showsTree ? tree.focusView : outline) }
     }
 
-    @objc private func prefsChanged() { showMode() }
+    /// How tall the favourites are, so the tree takes the rest.
+    private func placesContentHeight() -> CGFloat {
+        let last = outline.numberOfRows - 1
+        guard last >= 0 else { return 0 }
+        return outline.rect(ofRow: last).maxY + 8
+    }
+
+    @objc private func prefsChanged() { reload(); showMode() }
 
     /// Selects the row for `target` (or nothing) without navigating.
     func highlight(_ target: SidebarTarget?) {
