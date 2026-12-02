@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds build/Strata.app.
 #
-# Signs with $STRATA_SIGNING_IDENTITY, else the first "Developer ID Application" identity in your keychain, else ad-hoc.
+# Signs with $STRATA_SIGNING_IDENTITY, else the first "Developer ID Application" identity in your keychain, else any
+# other signing identity, else ad-hoc.
 # A stable signature matters: macOS ties privacy grants (Desktop, Documents, Full Disk Access) to it, so ad-hoc builds
 # ask again after every rebuild.
 #
@@ -83,10 +84,15 @@ identity="${STRATA_SIGNING_IDENTITY:-}"
 if [[ -z "$identity" ]]; then
   identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
 fi
+# Any other identity still beats ad-hoc: macOS ties privacy grants (Desktop, Documents, Full Disk Access) to the
+# signature, and an ad-hoc one changes with every rebuild, so it asks again each time.
+if [[ -z "$identity" ]]; then
+  identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\([^"]*\)".*/\1/p' | head -1)
+fi
 sign=(--force --sign "${identity:--}")
-# Hardened runtime is what notarization requires. It also turns on library validation, which refuses the ad-hoc
-# SQLCipher framework, so a build without an identity leaves it off and can launch.
-if [[ -n "$identity" ]]; then sign+=(--options runtime); fi
+# Hardened runtime is what notarization requires, and it turns on library validation, which refuses a framework
+# signed by a self-signed identity: only a Developer ID build keeps it on.
+if [[ "$identity" == "Developer ID Application:"* ]]; then sign+=(--options runtime); fi
 if [[ -n "${STRATA_KEYCHAIN:-}" ]]; then sign+=(--keychain "$STRATA_KEYCHAIN"); fi
 if [[ "${STRATA_TIMESTAMP:-}" == 1 && -n "$identity" ]]; then sign+=(--timestamp); fi
 # Inside out: Sparkle's helpers, then the framework, the command-line helper, the archive service, and the bundle that
