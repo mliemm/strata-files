@@ -44,6 +44,7 @@ final class MainSplitViewController: NSSplitViewController, ThemeSplitWindowCont
         let contentItem = NSSplitViewItem(viewController: content)
         contentItem.minimumThickness = 320
         contentItem.addBottomAlignedAccessoryViewController(status)
+        contentItem.addTopAlignedAccessoryViewController(CommandBar())
         scopeBar.isHidden = true
         contentItem.addTopAlignedAccessoryViewController(scopeBar)
         noticeBar.isHidden = true
