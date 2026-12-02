@@ -75,7 +75,7 @@ extension ColorThemeTests {
                 #expect(!window.isVisible)
                 if palette != .system {
                     #expect(try chromePixel(surround, at: NSPoint(x: 4, y: 4), appearance: appearance)
-                            == chromeColorPixel(ThemeStyle.surface(.sidebar), appearance: appearance))
+                            == chromeColorPixel(ThemeStyle.surface(.inspector), appearance: appearance))
                 }
             }
         }

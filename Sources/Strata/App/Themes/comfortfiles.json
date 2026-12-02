@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "comfortfiles",
+  "name": "ComfortFiles",
+  "comment": "Color theme: warm near-black surfaces with a soft blue accent",
+  "order": 180,
+  "seed": [
+    0.384,
+    0.592,
+    0.902
+  ],
+  "light": {
+    "content": "#faf9f7",
+    "sidebar": "#f2f0ed",
+    "inspector": "#f2f0ed",
+    "preview": "#ffffff",
+    "chrome": "#e6e3df",
+    "alternatingRow": "#f5f3f0",
+    "selection": "#d6e4f7",
+    "accent": "#2560bb"
+  },
+  "dark": {
+    "content": "#22211f",
+    "sidebar": "#1c1b1a",
+    "inspector": "#3a3a3a",
+    "preview": "#1b1b1b",
+    "chrome": "#303030",
+    "alternatingRow": "#262524",
+    "selection": "#3b4e6c",
+    "accent": "#7aa7ec"
+  }
+}
