@@ -123,6 +123,9 @@ final class FolderTreeController: NSViewController {
     /// For moving focus when the sidebar switches modes.
     var focusView: NSView { outline }
 
+    /// The outline itself, for a sidebar that scrolls the whole pane rather than this list alone.
+    var outlineView: NSOutlineView { outline }
+
     override func loadView() {
         let scroll = NSScrollView()
         scroll.drawsBackground = false

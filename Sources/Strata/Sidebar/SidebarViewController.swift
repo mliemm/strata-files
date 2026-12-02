@@ -27,12 +27,12 @@ final class SidebarViewController: NSViewController {
     var onOpenInNewTab: ((URL) -> Void)?
 
     let outline = SidebarOutlineView()
-    private let placesScroll = NSScrollView()
     /// Folders mode (preferences.sidebarShowsTree): the tree below the favourites.
     private let tree: FolderTreeController
     /// One scroll for the whole pane: the favourites and the tree move together, as Explorer's navigation pane does.
     private var placesHeight: NSLayoutConstraint?
     private var treeHeight: NSLayoutConstraint?
+    private var treeOutline: NSOutlineView?
     /// Opens the location a drag rests on, in the current pane.
     private lazy var springLoader = SpringLoader(view: outline, frame: { [weak self] folder in
         guard let self, let row = hoveredRow(for: folder) else { return nil }
@@ -66,25 +66,16 @@ final class SidebarViewController: NSViewController {
     private var sectionDrop: (drag: Int, order: [String])?
 
     override func loadView() {
-        let scroll = placesScroll
-        scroll.drawsBackground = false
-        scroll.hasVerticalScroller = false
-        scroll.autohidesScrollers = true
-        scroll.verticalScrollElasticity = .none
         setUpOutline()
-        scroll.documentView = outline
-        ThemeStyle.bind(scroll, to: .sidebar)
         ThemeStyle.bind(outline, to: .sidebar)
         setUpTree()
-        if let treeScroll = tree.view as? NSScrollView {
-            treeScroll.hasVerticalScroller = false
-            treeScroll.autohidesScrollers = true
-            treeScroll.verticalScrollElasticity = .none
-        }
+        tree.loadViewIfNeeded()
+        let folders = tree.outlineView
+        treeOutline = folders
         // Both lists sit in one document view, each as tall as its rows, so the pane has a single scroll position.
         let container = SidebarDocumentView()
         container.translatesAutoresizingMaskIntoConstraints = false
-        for child in [scroll, tree.view] {
+        for child in [outline, folders] {
             child.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(child)
         }
@@ -94,24 +85,24 @@ final class SidebarViewController: NSViewController {
         outer.autohidesScrollers = true
         ThemeStyle.bind(outer, to: .sidebar)
         outer.documentView = container
-        let places = scroll.heightAnchor.constraint(equalToConstant: 0)
-        let folders = tree.view.heightAnchor.constraint(equalToConstant: 0)
+        let places = outline.heightAnchor.constraint(equalToConstant: 0)
+        let tree = folders.heightAnchor.constraint(equalToConstant: 0)
         placesHeight = places
-        treeHeight = folders
+        treeHeight = tree
         NSLayoutConstraint.activate([
             container.widthAnchor.constraint(equalTo: outer.contentView.widthAnchor),
-            scroll.topAnchor.constraint(equalTo: container.topAnchor),
-            scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            outline.topAnchor.constraint(equalTo: container.topAnchor),
+            outline.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            outline.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             places,
-            tree.view.topAnchor.constraint(equalTo: scroll.bottomAnchor),
-            tree.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            tree.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            tree.view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            folders,
+            folders.topAnchor.constraint(equalTo: outline.bottomAnchor),
+            folders.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            folders.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            folders.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            tree,
         ])
         view = outer
-        for list in [outline, tree.focusView] {
+        for list in [outline, folders] {
             list.postsFrameChangedNotifications = true
             NotificationCenter.default.addObserver(self, selector: #selector(listHeightChanged),
                                                    name: NSView.frameDidChangeNotification, object: list)
@@ -327,8 +318,8 @@ final class SidebarViewController: NSViewController {
     private func showMode() {
         let showsTree = preferences.sidebarShowsTree
         let hadFocus = (view.window?.firstResponder as? NSView)
-            .map { $0.isDescendant(of: showsTree ? placesScroll : tree.view) } ?? false
-        tree.view.isHidden = !showsTree
+            .map { $0.isDescendant(of: showsTree ? outline : tree.view) } ?? false
+        treeOutline?.isHidden = !showsTree
         tree.isActive = showsTree
         updateHeights()
         // Arrow keys mustn't keep moving through the list that just went away.
@@ -350,7 +341,7 @@ final class SidebarViewController: NSViewController {
     }
 
     private func treeContentHeight() -> CGFloat {
-        guard let folders = tree.focusView as? NSOutlineView else { return 0 }
+        guard let folders = treeOutline else { return 0 }
         let last = folders.numberOfRows - 1
         guard last >= 0 else { return 0 }
         return folders.rect(ofRow: last).maxY + 8
