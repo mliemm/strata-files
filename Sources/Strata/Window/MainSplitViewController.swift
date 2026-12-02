@@ -64,5 +64,8 @@ final class MainSplitViewController: NSSplitViewController, ThemeSplitWindowCont
     override func viewDidLoad() {
         super.viewDidLoad()
         splitView.autosaveName = "StrataMainSplit"
+        // The files take the whole width until the inspector is asked for: a saved layout still wins, so this is the
+        // first look a window gets, not a change to one already arranged.
+        inspectorItem.isCollapsed = true
     }
 }
