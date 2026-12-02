@@ -30,11 +30,9 @@ final class SidebarViewController: NSViewController {
     private let placesScroll = NSScrollView()
     /// Folders mode (preferences.sidebarShowsTree): the tree below the favourites.
     private let tree: FolderTreeController
-    /// The places list fills the sidebar, or sits above the tree in Folders mode.
-    private var placesFill: [NSLayoutConstraint] = []
-    private var treeFill: [NSLayoutConstraint] = []
-    private var stacked: [NSLayoutConstraint] = []
+    /// One scroll for the whole pane: the favourites and the tree move together, as Explorer's navigation pane does.
     private var placesHeight: NSLayoutConstraint?
+    private var treeHeight: NSLayoutConstraint?
     /// Opens the location a drag rests on, in the current pane.
     private lazy var springLoader = SpringLoader(view: outline, frame: { [weak self] folder in
         guard let self, let row = hoveredRow(for: folder) else { return nil }
@@ -70,34 +68,54 @@ final class SidebarViewController: NSViewController {
     override func loadView() {
         let scroll = placesScroll
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
+        scroll.hasVerticalScroller = false
         scroll.autohidesScrollers = true
+        scroll.verticalScrollElasticity = .none
         setUpOutline()
         scroll.documentView = outline
         ThemeStyle.bind(scroll, to: .sidebar)
         ThemeStyle.bind(outline, to: .sidebar)
         setUpTree()
-        let container = ThemeSurfaceView()
+        if let treeScroll = tree.view as? NSScrollView {
+            treeScroll.hasVerticalScroller = false
+            treeScroll.autohidesScrollers = true
+            treeScroll.verticalScrollElasticity = .none
+        }
+        // Both lists sit in one document view, each as tall as its rows, so the pane has a single scroll position.
+        let container = SidebarDocumentView()
+        container.translatesAutoresizingMaskIntoConstraints = false
         for child in [scroll, tree.view] {
             child.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(child)
         }
-        placesFill = scroll.fillingConstraints(in: container)
-        treeFill = tree.view.fillingConstraints(in: container)
-        let height = scroll.heightAnchor.constraint(equalToConstant: 0)
-        placesHeight = height
-        stacked = [
+        let outer = NSScrollView()
+        outer.drawsBackground = false
+        outer.hasVerticalScroller = true
+        outer.autohidesScrollers = true
+        ThemeStyle.bind(outer, to: .sidebar)
+        outer.documentView = container
+        let places = scroll.heightAnchor.constraint(equalToConstant: 0)
+        let folders = tree.view.heightAnchor.constraint(equalToConstant: 0)
+        placesHeight = places
+        treeHeight = folders
+        NSLayoutConstraint.activate([
+            container.widthAnchor.constraint(equalTo: outer.contentView.widthAnchor),
             scroll.topAnchor.constraint(equalTo: container.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            height,
+            places,
             tree.view.topAnchor.constraint(equalTo: scroll.bottomAnchor),
             tree.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             tree.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             tree.view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-        ]
-        NSLayoutConstraint.activate(placesFill + treeFill)
-        view = container
+            folders,
+        ])
+        view = outer
+        for list in [outline, tree.focusView] {
+            list.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(listHeightChanged),
+                                                   name: NSView.frameDidChangeNotification, object: list)
+        }
         reload()
         refreshCloudFolders()
         showMode()
@@ -207,7 +225,7 @@ final class SidebarViewController: NSViewController {
         applyingCollapsed = false
         applyCollapsed()
         restoreSelection()
-        if preferences.sidebarShowsTree { placesHeight?.constant = placesContentHeight() }
+        updateHeights()
     }
 
     private func workspacesSection() -> SidebarSection {
@@ -312,23 +330,34 @@ final class SidebarViewController: NSViewController {
             .map { $0.isDescendant(of: showsTree ? placesScroll : tree.view) } ?? false
         tree.view.isHidden = !showsTree
         tree.isActive = showsTree
-        NSLayoutConstraint.deactivate(placesFill + treeFill + stacked)
-        if showsTree {
-            placesHeight?.constant = placesContentHeight()
-            NSLayoutConstraint.activate(stacked)
-        } else {
-            NSLayoutConstraint.activate(placesFill + treeFill)
-        }
+        updateHeights()
         // Arrow keys mustn't keep moving through the list that just went away.
         if hadFocus { view.window?.makeFirstResponder(showsTree ? tree.focusView : outline) }
     }
 
-    /// How tall the favourites are, so the tree takes the rest.
+    /// Each list as tall as its rows, so the pane scrolls as one.
+    private func updateHeights() {
+        let places = placesContentHeight()
+        if placesHeight?.constant != places { placesHeight?.constant = places }
+        let folders = preferences.sidebarShowsTree ? treeContentHeight() : 0
+        if treeHeight?.constant != folders { treeHeight?.constant = folders }
+    }
+
     private func placesContentHeight() -> CGFloat {
         let last = outline.numberOfRows - 1
         guard last >= 0 else { return 0 }
         return outline.rect(ofRow: last).maxY + 8
     }
+
+    private func treeContentHeight() -> CGFloat {
+        guard let folders = tree.focusView as? NSOutlineView else { return 0 }
+        let last = folders.numberOfRows - 1
+        guard last >= 0 else { return 0 }
+        return folders.rect(ofRow: last).maxY + 8
+    }
+
+    /// A list grew or shrank: the pane's document view follows.
+    @objc private func listHeightChanged() { updateHeights() }
 
     @objc private func prefsChanged() { reload(); showMode() }
 
@@ -957,4 +986,9 @@ final class SidebarOutlineView: NSOutlineView {
         // inside the drag's completion, which leaves the app unable to start another drag.
         onDragEnd?()
     }
+}
+
+/// The pane's document view. Flipped, so the lists start at the top and the pane scrolls down from there.
+private final class SidebarDocumentView: NSView {
+    nonisolated override var isFlipped: Bool { true }
 }
