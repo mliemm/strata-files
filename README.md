@@ -22,7 +22,7 @@
 <!-- readme-languages:end -->
 
 <p align="center">
-  <img src="docs/screenshots/explorer.png" alt="Strata with the favourites and folder tree in one navigation pane, and the command bar above the file list" width="900">
+  <img src="docs/screenshots/explorer.png" alt="Strata with the address bar above the command bar, the favourites and folder tree in one navigation pane, and the file list sorted by Date Modified" width="900">
 </p>
 
 ---
