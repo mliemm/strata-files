@@ -80,8 +80,11 @@ struct BrowserPreferencesTests {
         let entries = try ["a.txt", "z.txt", "middle", ".hidden"].map { try #require(FileEntry(url: tree.url($0))) }
         let firstReads = Reads(entries), secondReads = Reads(entries)
         let first = try Environment(directories: firstReads.reader), second = try Environment(directories: secondReads.reader)
+        first.preferences.sortColumn = "name"
         first.preferences.sortAscending = false
         first.preferences.foldersFirst = false
+        second.preferences.sortColumn = "name"
+        second.preferences.sortAscending = true
         second.preferences.foldersFirst = true
         first.preferences.viewMode = BrowserViewMode.list.rawValue
         second.preferences.viewMode = BrowserViewMode.grid.rawValue
@@ -164,6 +167,8 @@ struct BrowserPreferencesTests {
         let tree = try TestTree("top/a.txt", "top/b/")
         for foldersFirst in [true, false] {
             let env = try Environment()
+            env.preferences.sortColumn = "name"
+            env.preferences.sortAscending = true
             env.preferences.foldersFirst = foldersFirst
             let window = BrowserViewController(services: env.services)
             window.view.frame = NSRect(x: 0, y: 0, width: 1000, height: 700)

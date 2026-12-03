@@ -465,17 +465,17 @@ package final class Prefs: PreviewTextSettings {
         set { defaults.set((1...3).contains(newValue) ? newValue : 2, forKey: Key.toolbarDisplayMode) }
     }
 
-    /// List sort from the last session. Unknown or missing values are Name, ascending.
+    /// List sort from the last session. Unknown or missing values are Date Modified, descending.
     package var sortColumn: String {
         get {
-            let stored = defaults.string(forKey: Key.sortColumn) ?? SortKey.name.rawValue
-            return SortKey(rawValue: stored)?.rawValue ?? SortKey.name.rawValue
+            let stored = defaults.string(forKey: Key.sortColumn) ?? SortKey.modified.rawValue
+            return SortKey(rawValue: stored)?.rawValue ?? SortKey.modified.rawValue
         }
         set { defaults.set(newValue, forKey: Key.sortColumn) }
     }
 
     package var sortAscending: Bool {
-        get { defaults.object(forKey: Key.sortAscending) as? Bool ?? true }
+        get { defaults.object(forKey: Key.sortAscending) as? Bool ?? false }
         set { defaults.set(newValue, forKey: Key.sortAscending) }
     }
 

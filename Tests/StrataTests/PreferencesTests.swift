@@ -129,7 +129,7 @@ struct PreferencesTests {
             #expect(prefs.nameTextSize == 13 && FileViewTypography(preferences: prefs).font.pointSize == 13)
         }
         prefs.sortColumn = "future-column"
-        #expect(prefs.sortColumn == "name")
+        #expect(prefs.sortColumn == "modified")
         prefs.favoritePaths = ["/one", "/two"]
         prefs.collapsedSidebarSections = ["volumes", "favorites"]
         prefs.hiddenListColumns = ["size", "created"]

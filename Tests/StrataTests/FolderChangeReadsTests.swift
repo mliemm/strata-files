@@ -8,6 +8,8 @@ import Testing
 @MainActor struct FolderChangeReadsTests {
     private func browser(_ reads: ControlledDirectoryReads, mode: BrowserViewMode = .list) throws -> (BrowserViewController, IndependentEnvironment) {
         let environment = try IndependentEnvironment(directories: reads.reader)
+        environment.preferences.sortColumn = "name"
+        environment.preferences.sortAscending = true
         let browser = BrowserViewController(services: environment.services)
         browser.view.frame = NSRect(x: 0, y: 0, width: 1000, height: 700)
         browser.setMode(mode, remember: false)

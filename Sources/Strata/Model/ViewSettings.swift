@@ -55,7 +55,7 @@ package enum ListColumn: String, CaseIterable {
     package var isMedia: Bool { [.dimensions, .width, .height, .duration].contains(self) }
     package var ascending: Bool { [.kind, .fileExtension, .tags].contains(self) }
 
-    package static let initiallyHidden: Set<String> = ["modified", "tags", "created", "added", "extension", "dimensions", "width", "height", "duration"]
+    package static let initiallyHidden: Set<String> = ["tags", "created", "added", "extension", "dimensions", "width", "height", "duration"]
 
     /// New optional columns start hidden even for someone who already chose their columns in an older release.
     package static func hidden(stored: [String]?, known: [String]?) -> Set<String> {

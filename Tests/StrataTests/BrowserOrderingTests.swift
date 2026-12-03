@@ -361,4 +361,25 @@ struct BrowserOrderingTests {
         browser.apply(entries, preservingState: false)
         #expect(browser.rows.map(\.entry.name) == ["a.txt", "b.txt", "c.txt"])
     }
+
+    /// A window that has never chosen an order opens on Date Modified, newest first, with that column shown.
+    @Test func aFreshEnvironmentStartsOnDateModifiedDescendingWithItsColumnShown() async throws {
+        let tree = try TestTree("older.txt", "newer.txt")
+        let fm = FileManager.default
+        try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000)],
+                             ofItemAtPath: tree.url("older.txt").path)
+        try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 2_000_000)],
+                             ofItemAtPath: tree.url("newer.txt").path)
+        let environment = try Environment()
+        #expect(environment.services.folderViews.defaults.sort == .init(key: .modified, ascending: false))
+        #expect(!ListColumn.hidden(stored: nil, known: nil).contains(ListColumn.modified.rawValue))
+        let browser = BrowserViewController(services: environment.services)
+        browser.view.frame = NSRect(x: 0, y: 0, width: 1000, height: 700)
+        browser.load(tree.root)
+        await browser.directoryReads.task?.value
+        #expect(browser.topLevelEntries.map(\.name) == ["newer.txt", "older.txt"])
+        #expect(browser.outlineView.sortDescriptors.first?.key == SortKey.modified.rawValue)
+        #expect(browser.outlineView.sortDescriptors.first?.ascending == false)
+        withExtendedLifetime(environment) {}
+    }
 }

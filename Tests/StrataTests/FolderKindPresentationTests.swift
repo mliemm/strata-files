@@ -95,6 +95,8 @@ import Testing
     @Test func nestedColumnsRegroupAndKeepKeyboardRenameAndDropsBoundToTheirFiles() async throws {
         let tree = try TestTree("nested/a.pdf", "nested/b.pdf", "nested/image.png", "same.pdf")
         let env = try IndependentEnvironment(), browser = BrowserViewController(services: env.services)
+        env.preferences.sortColumn = "name"
+        env.preferences.sortAscending = true
         let window = window(browser)
         defer { browser.stopBackgroundWork(); window.contentViewController = nil; withExtendedLifetime(env) {} }
         browser.load(tree.root)
