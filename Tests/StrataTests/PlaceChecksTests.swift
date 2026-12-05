@@ -75,7 +75,10 @@ import Testing
         let shown = Places.favorites(preferences: preferences, checks: checks).map(\.url.path)
         #expect(!shown.contains(developer))
         #expect(shown.first == Places.home.path)
-        #expect(Places.defaultCandidates.map(\.path).contains(developer))
+        let candidates = Places.defaultCandidates.map(\.path)
+        #expect(candidates.contains(developer))
+        #expect(candidates.contains(Places.home.appending(path: "dev/GitHub").path))
+        #expect(candidates.contains(Places.home.appending(path: "dev/GitLab").path))
     }
 
     @Test func theSidebarListsWhatWasLastRead() async throws {

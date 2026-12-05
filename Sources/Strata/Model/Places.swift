@@ -80,7 +80,8 @@ package enum Places {
         ("", "house"), ("Desktop", "menubar.dock.rectangle"), ("Documents", "doc"), ("Downloads", "arrow.down.circle"),
     ]
     /// Common homes for source code get a spot without any setup.
-    private static let codeFolders = ["Developer", "Projects", "Code", "code", "src", "repos", "Documents/GitHub", "GitHub"]
+    private static let codeFolders = ["Developer", "Projects", "Code", "code", "src", "repos", "Documents/GitHub", "GitHub",
+                                      "dev/GitHub", "dev/GitLab"]
     private static var iCloud: URL { home.appending(path: "Library/Mobile Documents/com~apple~CloudDocs") }
     private static let applications = URL(fileURLWithPath: "/Applications")
 
