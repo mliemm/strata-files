@@ -8,7 +8,8 @@ import SwiftUI
 final class Updates {
     static let shared = Updates()
 
-    /// Nil when running outside a signed app bundle (a development build), where there's nothing to update.
+    /// Nil when running outside a signed app bundle (a development build), or when the bundle names no Sparkle key
+    /// (this fork ships without one), where there's nothing to update.
     let controller: SPUStandardUpdaterController?
 
     private init() {
